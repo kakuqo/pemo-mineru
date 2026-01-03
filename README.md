@@ -1,41 +1,39 @@
-# MineRU API 客户端插件
+# Mineru PDF 解析插件
 
-这是一个基于 TypeScript 开发的 MineRU API 客户端插件，专为 Electron 应用的 Node.js 层设计。支持文档解析、OCR 识别、布局分析等功能。
+这是一个基于 TypeScript 开发的本地 PDF 文档解析插件，专为 Electron 应用的 Node.js 层设计。使用本地引擎进行 PDF 文档解析、OCR 识别和内容提取，生成 Markdown 格式文件。
 
 ## 功能特性
 
-- ✅ **创建任务**: 支持多种文档解析任务类型
-- ✅ **文件上传**: 支持大文件分片上传
-- ✅ **状态轮询**: 自动轮询任务状态直到完成
-- ✅ **批量处理**: 支持批量创建和处理任务
-- ✅ **文件下载**: 支持多种格式的结果文件下载
-- ✅ **错误处理**: 完善的错误处理和重试机制
+- ✅ **PDF 解析**: 将 PDF 文档转换为 Markdown 格式
+- ✅ **OCR 识别**: 本地 OCR 文字识别，支持多语言
+- ✅ **布局分析**: 自动分析文档布局结构
+- ✅ **进度追踪**: 实时回调解析进度
+- ✅ **进程管理**: 支持取消正在进行的解析任务
+- ✅ **多文件处理**: 支持批量处理多个 PDF 文件
 - ✅ **TypeScript**: 完整的类型定义支持
 
-## 支持的功能
+## 输出文件
 
-### 任务类型
-- `ocr`: OCR 文字识别
-- `layout`: 文档布局分析
-- `formula`: 公式识别
-- `table`: 表格识别
+插件会为每个 PDF 文件生成以下输出：
 
-### 输出格式
-- `json`: JSON 格式
-- `markdown`: Markdown 格式
-- `html`: HTML 格式
-- `txt`: 纯文本格式
+- `full.md`: 完整的 Markdown 格式文档
+- `content-list.json`: 文档内容列表和结构信息
+- `layout.json`: 文档布局分析结果
 
-### 支持的语言
-- `zh`: 中文
-- `en`: 英文
-- `auto`: 自动识别
+## 平台支持
+
+- ✅ macOS (arm64, x64)
+- ❌ Windows (暂不支持)
+- ❌ Linux (暂不支持)
 
 ## 安装
 
 ```bash
 # 安装依赖
 npm install
+
+# 或者使用 pnpm
+pnpm install
 
 # 或者使用 yarn
 yarn install
@@ -46,279 +44,202 @@ yarn install
 ### 基本使用
 
 ```typescript
-import MineRuClient from './lib/index';
+import MineruPlugin from './lib/index';
 
-// 初始化客户端
-const client = new MineRuClient('https://mineru.net', 'your-api-key');
+// 获取插件实例
+const plugin = MineruPlugin.getInstance();
 
-// 创建 OCR 任务
-const task = await client.createTask('./document.pdf', {
-  taskType: 'ocr',
-  outputFormat: 'markdown',
-  language: 'zh'
+// 解析单个 PDF 文件
+const result = await plugin.convert({
+  inputFiles: ['./document.pdf'],
+  outputDir: './output',
+  signalId: 'task-001',
+  ocrLang: 'zh'
 });
 
-// 轮询任务状态
-const result = await client.pollTaskStatus(task.task_id);
-
-// 下载结果
-if (result.status === 'completed') {
-  await client.downloadFile(task.task_id, './output.md', 'markdown');
-}
+console.log('解析完成:', result);
+console.log('生成的文件:', result.mdFiles);
 ```
 
-### 高级功能
-
-#### 批量处理
+### 进度回调
 
 ```typescript
-// 批量创建任务
-const files = ['doc1.pdf', 'doc2.pdf', 'doc3.pdf'];
-const batchResponse = await client.createBatchTasks(files, {
-  taskOptions: {
-    taskType: 'ocr',
-    outputFormat: 'json'
-  },
-  concurrency: 3  // 并发数
-});
+const plugin = MineruPlugin.getInstance();
 
-// 批量轮询状态
-const taskIds = batchResponse.tasks.map(t => t.task_id);
-const batchStatus = await client.pollBatchTaskStatus(taskIds);
-
-// 批量下载
-const tasks = batchStatus.results
-  .filter(r => r.status === 'completed')
-  .map(r => ({ taskId: r.task_id }));
-  
-await client.downloadBatch(tasks, './output', 'json');
-```
-
-#### 大文件上传
-
-```typescript
-// 上传大文件（自动分片）
-const uploadResponse = await client.uploadFile(
-  './large-document.pdf',
-  1024 * 1024 * 5  // 5MB 分片大小
-);
-```
-
-#### 批量上传文件
-
-```typescript
-// 批量上传本地文件
-const files = ['doc1.pdf', 'doc2.pdf', 'doc3.pdf'];
-const batchUploadResult = await client.uploadBatchFiles(files, {
-  concurrency: 3,           // 并发上传数
-  chunkSize: 1024 * 1024 * 2,  // 2MB分片
-  delayBetweenBatches: 1000,   // 批次间延迟
+await plugin.convert({
+  inputFiles: ['./document.pdf'],
+  outputDir: './output',
+  signalId: 'task-002',
+  ocrLang: 'zh',
   onProgress: (progress) => {
-    console.log(`上传进度: ${progress.percentage}%`);
-    console.log(`当前文件: ${progress.current.fileName}`);
+    console.log(`进度: ${progress.percentage}%`);
+    console.log(`阶段: ${progress.stage}`);
+    console.log(`当前页: ${progress.current}/${progress.total}`);
+  }
+});
+```
+
+### 批量处理
+
+```typescript
+const plugin = MineruPlugin.getInstance();
+
+const result = await plugin.convert({
+  inputFiles: [
+    './doc1.pdf',
+    './doc2.pdf',
+    './doc3.pdf'
+  ],
+  outputDir: './output',
+  signalId: 'batch-001',
+  ocrLang: 'zh',
+  onProgress: (progress) => {
+    console.log(`处理进度: ${progress.percentage}%`);
   }
 });
 
-// 查看上传结果
-console.log(`成功: ${batchUploadResult.successful}/${batchUploadResult.total}`);
+console.log(`成功处理 ${result.mdFiles.length} 个文件`);
 ```
 
-#### 批量上传并创建任务
+### 取消任务
 
 ```typescript
-// 一次性上传文件并创建任务
-const result = await client.uploadAndCreateBatchTasks(
-  ['doc1.pdf', 'doc2.pdf', 'doc3.pdf'],
-  {
-    taskType: 'ocr',
-    outputFormat: 'markdown',
-    language: 'zh'
-  },
-  {
-    concurrency: 2,
-    onProgress: (progress) => {
-      console.log(`处理进度: ${progress.percentage}%`);
-    }
-  }
-);
+const plugin = MineruPlugin.getInstance();
 
-console.log('处理结果:', result.summary);
+// 启动解析任务（异步）
+const task = plugin.convert({
+  inputFiles: ['./document.pdf'],
+  outputDir: './output',
+  signalId: 'task-003',
+  ocrLang: 'zh'
+});
+
+// 取消任务
+plugin.cancelProcess('task-003');
+
+// 或者取消所有任务
+plugin.cancelAllProcesses();
 ```
 
 ## API 文档
 
-### MineRuClient 类
+### MineruPlugin 类
 
-#### 构造函数
+#### getInstance()
+
+获取插件单例实例
 
 ```typescript
-constructor(baseUrl?: string, apiKey?: string)
+public static getInstance(): MineruPlugin
 ```
 
-- `baseUrl`: API 基础地址，默认为 `https://mineru.net`
-- `apiKey`: API 密钥（可选）
+#### convert()
 
-#### 主要方法
-
-##### createTask(file, options)
-
-创建文档解析任务
+解析 PDF 文件
 
 ```typescript
-async createTask(
-  file: string | Buffer, 
-  options?: CreateTaskOptions
-): Promise<TaskResponse>
+public async convert(options: {
+  inputFiles: string[];        // 输入文件路径数组
+  outputDir: string;            // 输出目录路径
+  signalId: string;             // 任务唯一标识，用于取消操作
+  ocrLang: string;              // OCR 语言代码 (如: 'zh', 'en')
+  onProgress?: (progress: {
+    signalId: string;
+    progress: string;
+    stage: string;              // 'parsing' | 'ocr'
+    current: number;
+    total: number;
+    percentage: string;
+  }) => void;                   // 进度回调函数
+}): Promise<{
+  success: boolean;
+  message: string;
+  mdFiles: string[];            // 生成的 Markdown 文件路径列表
+}>
 ```
 
-参数：
-- `file`: 文件路径或 Buffer
-- `options`: 任务选项
-  - `taskType`: 任务类型 (`'ocr' | 'layout' | 'formula' | 'table'`)
-  - `outputFormat`: 输出格式 (`'json' | 'markdown' | 'html' | 'txt'`)
-  - `language`: 语言 (`'zh' | 'en' | 'auto'`)
-  - `ocrEngine`: OCR 引擎 (`'paddle' | 'tesseract' | 'easyocr'`)
+#### cancelProcess()
 
-##### pollTaskStatus(taskId, interval, maxAttempts)
-
-轮询任务状态
+取消指定任务
 
 ```typescript
-async pollTaskStatus(
-  taskId: string,
-  interval?: number,
-  maxAttempts?: number
-): Promise<TaskStatusResponse>
-```
-
-参数：
-- `taskId`: 任务 ID
-- `interval`: 轮询间隔（毫秒），默认 2000
-- `maxAttempts`: 最大尝试次数，默认 100
-
-##### downloadFile(taskId, outputPath, format)
-
-下载结果文件
-
-```typescript
-async downloadFile(
-  taskId: string,
-  outputPath: string,
-  format?: string
-): Promise<string>
+public cancelProcess(processId: string): boolean
 ```
 
 参数：
-- `taskId`: 任务 ID
-- `outputPath`: 输出文件路径
-- `format`: 下载格式，默认 'pdf'
+- `processId`: 任务 ID（即 convert 方法中的 signalId）
 
-##### createBatchTasks(files, options)
+返回值：
+- `true`: 成功取消
+- `false`: 任务不存在或已完成
 
-创建批量任务
+#### cancelAllProcesses()
 
-```typescript
-async createBatchTasks(
-  files: string[],
-  options?: BatchTaskOptions
-): Promise<BatchTaskResponse>
-```
-
-##### uploadFile(filePath, chunkSize)
-
-上传文件（支持分片）
+取消所有正在进行的任务
 
 ```typescript
-async uploadFile(
-  filePath: string,
-  chunkSize?: number
-): Promise<UploadResponse>
+public cancelAllProcesses(): void
 ```
 
-##### uploadBatchFiles(filePaths, options)
+## 构建和打包
 
-批量上传本地文件
-
-```typescript
-async uploadBatchFiles(
-  filePaths: string[],
-  options?: BatchUploadOptions
-): Promise<BatchUploadResponse>
-```
-
-参数：
-- `filePaths`: 文件路径数组
-- `options`: 批量上传选项
-  - `concurrency`: 并发数，默认 3
-  - `chunkSize`: 分片大小（字节），默认 5MB
-  - `delayBetweenBatches`: 批次间延迟（毫秒）
-  - `onProgress`: 进度回调函数
-
-##### uploadAndCreateBatchTasks(filePaths, taskOptions, uploadOptions)
-
-批量上传并创建任务
-
-```typescript
-async uploadAndCreateBatchTasks(
-  filePaths: string[],
-  taskOptions?: CreateTaskOptions,
-  uploadOptions?: BatchUploadOptions
-): Promise<BatchUploadAndTaskResponse>
-```
-
-参数：
-- `filePaths`: 文件路径数组  
-- `taskOptions`: 任务创建选项
-- `uploadOptions`: 上传选项
-
-### 类型定义
-
-查看 `lib/index.ts` 文件了解完整的类型定义。
-
-## 使用示例
-
-项目包含了多个使用示例：
+### 开发模式
 
 ```bash
-# 运行完整示例
-npm run example
+# 编译 TypeScript
+npm run tsc-build
 
-# 运行 OCR 示例
-npm run example ocr
-
-# 运行布局分析示例
-npm run example layout
-
-# 运行批量上传示例
-npm run example batchUpload
-
-# 运行批量上传并创建任务示例
-npm run example batchUploadAndTask
+# 或者使用 tsup 构建
+npm run build
 ```
+
+### 打包插件
+
+```bash
+# 打包 macOS 版本
+npm run package -- --platform mac
+
+# 打包 Windows 版本（暂不支持）
+npm run package -- --platform win
+```
+
+打包后会生成：
+- `output/Mineru@{version}-mac.pemox`: 插件安装包
+- `output/Mineru.png`: 插件图标
+- `output/fileInfo.json`: 插件信息文件
 
 ## 配置
 
-### 环境变量
+插件会在首次运行时自动配置 `engine/config.json` 文件，设置模型目录路径。
 
-可以通过环境变量配置：
+### OCR 语言支持
 
-```bash
-export MINERU_API_URL=https://your-api-url.com
-export MINERU_API_KEY=your-api-key
-```
+- `zh`: 中文
+- `en`: 英文
+- `auto`: 自动识别（根据引擎支持）
 
-### 配置文件
+## 输出文件说明
 
-创建 `config.json` 文件：
+### full.md
 
-```json
-{
-  "apiUrl": "https://mineru.net",
-  "apiKey": "your-api-key",
-  "timeout": 30000,
-  "retryAttempts": 3
-}
-```
+完整的 Markdown 格式文档，包含：
+- 文本内容
+- 基本格式（标题、段落等）
+- OCR 识别的文字
+
+### content-list.json
+
+文档内容结构列表，包含：
+- 页面信息
+- 内容块信息
+- 章节结构
+
+### layout.json
+
+文档布局分析结果，包含：
+- 页面布局
+- 元素位置信息
+- 文档结构
 
 ## 错误处理
 
@@ -326,46 +247,47 @@ export MINERU_API_KEY=your-api-key
 
 ```typescript
 try {
-  const result = await client.createTask('./document.pdf');
+  const result = await plugin.convert({
+    inputFiles: ['./document.pdf'],
+    outputDir: './output',
+    signalId: 'task-001',
+    ocrLang: 'zh'
+  });
 } catch (error) {
-  console.error('任务创建失败:', error.message);
-  
-  // 检查错误类型
-  if (error.message.includes('文件不存在')) {
-    // 处理文件不存在错误
-  } else if (error.message.includes('API请求失败')) {
-    // 处理 API 错误
+  console.error('解析失败:', error.message);
+
+  if (error.message.includes('已被取消')) {
+    console.log('任务已被用户取消');
+  } else if (error.message.includes('不存在')) {
+    console.log('文件不存在');
   }
 }
 ```
 
 ## 注意事项
 
-1. **API 密钥**: 使用前请确保已获取有效的 API 密钥
-2. **文件大小**: 大文件会自动进行分片上传
-3. **并发限制**: 批量任务默认并发数为 3，可根据需要调整
-4. **超时设置**: 默认请求超时时间为 30 秒
-5. **轮询间隔**: 状态轮询默认间隔 2 秒，避免过于频繁的请求
+1. **平台限制**: 目前仅支持 macOS 平台，Windows 和 Linux 暂不支持
+2. **本地处理**: 所有处理在本地完成，无需网络连接
+3. **系统资源**: OCR 和解析过程需要较多的 CPU 和内存资源
+4. **并发限制**: 建议同时处理的文件数量不超过 3 个
+5. **输出目录**: 每次解析会清空输出目录中同名文件
 
-## 开发
+## 系统要求
 
-### 构建
+### macOS
 
-```bash
-npm run build
-```
+- macOS 11.0 或更高版本
+- 支持 Apple Silicon (M1/M2/M3) 和 Intel 芯片
+- 至少 4GB 可用内存
+- 至少 2GB 可用磁盘空间
 
-### 开发模式
+## 技术架构
 
-```bash
-npm run dev
-```
-
-### 测试
-
-```bash
-npm test
-```
+- **运行环境**: Node.js
+- **核心引擎**: pdf2md (本地引擎)
+- **设备加速**: 支持 MPS (Metal Performance Shaders) 加速
+- **编程语言**: TypeScript
+- **模块类型**: ES Module
 
 ## 许可证
 
@@ -373,11 +295,12 @@ MIT License
 
 ## 更新日志
 
-### v1.0.0
-- 初始版本
-- 支持基本的文档解析功能
-- 支持批量处理
-- 支持文件上传和下载
+### v1.0.3
+- 支持 macOS 平台
+- 本地 PDF 解析和 OCR
+- 进度回调功能
+- 任务取消功能
+- 批量处理支持
 
 ## 贡献
 
@@ -387,8 +310,8 @@ MIT License
 
 如有问题请联系：
 - 邮箱：support@example.com
-- 文档：[https://mineru.net/apiManage/docs](https://mineru.net/apiManage/docs)
+- 项目地址：[项目主页]
 
 ---
 
-**注意**: 本插件专为 Electron 应用的 Node.js 层设计，不适用于浏览器环境。 
+**注意**: 本插件专为 Electron 应用的 Node.js 层设计，不适用于浏览器环境。所有解析过程在本地完成，不依赖任何外部 API 服务。
