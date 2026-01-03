@@ -306,12 +306,6 @@ MIT License
 
 欢迎提交 Issue 和 Pull Request！
 
-## 支持
-
-如有问题请联系：
-- 邮箱：support@example.com
-- 项目地址：[项目主页]
-
 ---
 
 **注意**: 本插件专为 Electron 应用的 Node.js 层设计，不适用于浏览器环境。所有解析过程在本地完成，不依赖任何外部 API 服务。
