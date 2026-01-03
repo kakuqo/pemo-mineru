@@ -1,0 +1,29 @@
+{
+  "name": "@pemo-plugins/mineru",
+  "displayName": "Mineru",
+  "version": "1.0.3",
+  "description": "Mineru plugin",
+  "main": "lib/index.ts",
+  "type": "module",
+  "scripts": {
+    "tsc-build": "rimraf ./dist && tsc -p lib && copyfiles -u 1 lib/**/*manifest.json lib/**/*.svg lib/**/i18n.json lib/**/*.png dist",
+    "build": "rimraf ./dist && tsup && copyfiles -e lib/**/*tsconfig.json -u 1 lib/**/*.json lib/**/*.svg lib/**/i18n.json lib/**/*.png dist",
+    "test": "node --loader ts-node/esm lib/test.ts",
+    "package": "node scripts/package.js"
+  },
+  "dependencies": {
+    "@types/ws": "^8.5.10",
+    "archiver": "^6.0.1",
+    "axios": "^1.7.9",
+    "copyfiles": "^2.4.1",
+    "fs": "^0.0.1-security",
+    "https": "^1.0.0",
+    "path": "^0.12.7",
+    "rimraf": "^6.0.1",
+    "tsup": "^8.5.1",
+    "ws": "^8.16.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.3.3"
+  }
+}

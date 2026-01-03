@@ -1,0 +1,38 @@
+{
+  "version": "1.0.3",
+  "version_name": "beta",
+  "title": "Mineru",
+  "description": "Mineru",
+  "pluginId": "Mineru",
+  "category": "contentConvert",
+  "categoryName": "content_convert",
+  "main": "index.js",
+  "platforms": [
+    "darwin"
+  ],
+  "arch": [
+    "arm64",
+    "x64"
+  ],
+  "link": "",
+  "icon": "icon.png",
+  "author": "Pemo Team",
+  "homepage": "",
+  "source": "",
+  "importType": "module",
+  "provider": {
+    "value": "Mineru",
+    "label": "Mineru"
+  },
+  "features": [
+    "parsePDFPlugin"
+  ],
+  "configuration": [],
+  "descriptionLangs": {
+    "zh": "Mineru文档处理本地化插件，提供PDF文档解析和内容提取服务，支持PDF文档的解析和内容提取生成Markdown格式，暂不支持windows平台",
+    "zh_tw": "Mineru文檔處理本地化插件，提供PDF文檔解析和內容提取服務，支持PDF文檔的解析和內容提取生成Markdown格式，暫不支持windows平台",
+    "en": "Mineru document processing localization plugin providing PDF document parsing and content extraction services, supporting PDF document parsing and content extraction generating Markdown format, not supported on Windows platform",
+    "ja": "PDF文書解析・コンテンツ抽出サービスを提供するMineru文書処理ローカライズプラグイン。PDF文書の解析・内容抽出をサポートし、Markdown形式で生成します。Windowsプラットフォームではサポートされていません",
+    "ko": "지능형 PDF 문서 파싱 및 콘텐츠 추출 서비스를 제공하는 Mineru PDF 문서 처리 로컬라이징 플러그인으로, PDF 문서의 파싱 및 콘텐츠 추출을 지원하고 Markdown 형식으로 생성합니다. Windows 플랫폼에서는 지원되지 않습니다"
+  }
+}
